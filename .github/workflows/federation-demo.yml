@@ -1,0 +1,24 @@
+# Signs in to Azure with workload identity federation: no client secret anywhere.
+# GitHub issues this job a short-lived OIDC token; Entra checks its issuer, subject and audience against the app registration's
+# federated credential (this repository, main branch) and swaps it for an Azure token. From any other branch the sign-in is refused.
+name: federation-demo
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # lets the job ask GitHub for its OIDC token
+  contents: read
+
+jobs:
+  read-resource-group:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign in to Azure (no secret, just GitHub's token)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Read the one resource group this app may read
+        run: az group show --name rg-federation-demo --query "{name:name, location:location, state:properties.provisioningState}" --output table
